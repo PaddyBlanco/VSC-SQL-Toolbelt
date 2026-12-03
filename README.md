@@ -15,7 +15,7 @@ SQL-Toolbelt benötigt **VS Code Desktop ab 1.105** und die installierte Microso
 | Last Updated im Marketplace für 1.48.0 | 17. November 2026 · [Versionsverlauf](https://marketplace.visualstudio.com/items?itemName=ms-mssql.mssql&ssr=false#version-history) |
 
 1. Lade im neuesten GitHub-Release unter **Assets** die Datei mit der Endung `.vsix` herunter. [Zum neuesten Release](https://github.com/PaddyBlanco/VSC-SQL-Toolbelt/releases/latest)
-2. Öffne in VS Code die Befehlspalette, wähle **Extensions: Install from VSIX…** und öffne die heruntergeladene Datei.
+2. Öffne in VS Code die Erweiterungen mit **Strg+Umschalt+X**. Wähle im Menü **…** oben in der Seitenleiste **Aus VSIX installieren…** (englisch **Install from VSIX…**) und öffne die heruntergeladene Datei. Ein Doppelklick im Windows-Explorer kann den Installer für Visual Studio starten.
 3. Verbinde einen SQL-Editor über MSSQL. Tab und Hover sind automatisch aktiv. Für ein Update installierst du die VSIX des neuen Releases auf demselben Weg.
 
 ## Vom Rechtsklick zum Tabellenskript
@@ -28,13 +28,15 @@ Klicke im **MSSQL-Objekt-Explorer** mit der rechten Maustaste auf eine Tabelle. 
 
 ## Drei Abkürzungen mit Tab
 
-Öffne einen SQL-Editor und verbinde ihn über MSSQL. Tab, Hover und Objektansicht starten automatisch und folgen beim Wechsel von Editor oder Datenbank der aktiven Verbindung. Beim ersten Zugriff fragt VS Code nach der MSSQL-Freigabe. Sobald der Hinweis am Cursor erscheint, ist die Ergänzung bereit. Beide Demos verwenden die fiktive Tabelle `dbo.Buch`.
+Öffne einen SQL-Editor und verbinde ihn über MSSQL. Tab, Hover und Objektansicht starten automatisch und folgen beim Wechsel von Editor oder Datenbank der aktiven Verbindung. Beim ersten Zugriff fragt VS Code nach der MSSQL-Freigabe. Sobald der Hinweis am Cursor erscheint, ist die Ergänzung bereit. Die Demos verwenden eine fiktive Bibliotheksdatenbank.
 
 ### `SELECT *` → Spalten ausschreiben
 
 Setz den Cursor direkt hinter `*` und drück <kbd>Tab</kbd>. Aus dem Sternchen werden hier `[Id]`, `[Titel]` und `[Seiten]`. Bei `SELECT b.*` bleiben die ergänzten Spalten mit dem Alias `b` qualifiziert.
 
 Steht über der Abfrage eine eigene Zeile wie `USE [Archiv]`, verwenden Tab und Hover die Metadaten dieser Datenbank auf demselben Verbindungsprofil. Die Zeile funktioniert auch ohne Semikolon oder `GO`.
+
+Bei `SELECT * FROM [Archiv].[dbo].[Buch]` lesen Tab und Hover die Spalten direkt aus `Archiv`. Der Datenbankname am Objekt hat Vorrang vor einem vorausgehenden `USE`. Das gilt auch für Tabellen in `INSERT INTO` und Prozeduren in `EXEC`.
 
 ![Animierte Demo. Tab ersetzt das Sternchen durch die drei Spalten von dbo.Buch. Die FROM-Zeile bleibt erhalten.](assets/select-tab.gif)
 
@@ -46,11 +48,17 @@ Drück <kbd>Tab</kbd> direkt hinter `INSERT INTO dbo.Buch`. Du bekommst die Spal
 
 ### `EXEC` → Prozedurparameter ergänzen
 
-Drück <kbd>Tab</kbd> direkt hinter `EXEC [dbo].[GetTotal]`. Über dem Aufruf stehen dann typisierte `DECLARE`-Variablen für alle Parameter. Der Aufruf übergibt sie mit Namen. Hat die Prozedur Ausgabeparameter, zeigt ein `SELECT` darunter deren Werte. Fülle die Eingabevariablen vor dem Ausführen aus.
+Drück <kbd>Tab</kbd> direkt hinter `EXEC [dbo].[LeseBestand]`. Das Toolkit deklariert die Variablen mit ihren SQL-Typen, setzt sie in den Aufruf ein und ergänzt für die drei `OUTPUT`-Parameter ein Ergebnis-`SELECT`. Fülle Buch-ID und Filiale aus, bevor du den Aufruf ausführst.
+
+![Tab ergänzt den Aufruf von dbo.LeseBestand. Das abschließende SELECT gibt Bestand, entliehene und verfügbare Exemplare aus.](assets/exec-tab-output.gif)
 
 ## Objektdetails per Hover
 
 Zeige im verbundenen SQL-Editor zum Beispiel auf `dbo.Buch` in `SELECT * FROM dbo.Buch`. Hat das Objekt eine Beschreibung, liest du sie direkt unter seinem Namen. Über **Details öffnen** gelangst du zu vier Tabs für die Tabelle, View, Prozedur oder T-SQL-Funktion.
+
+Bei einer bereits angelegten Prozedur funktioniert das auch im Skriptkopf. Zeige zum Beispiel in `CREATE OR ALTER PROCEDURE [dbo].[LeseBestand]` auf `LeseBestand`, um die in der Datenbank gespeicherte Definition zu öffnen.
+
+![Vom Tabellennamen über den Hover-Link zu Eigenschaften, Indexspalten, CREATE-Skript und eingehenden Abhängigkeiten von dbo.Buch.](assets/hover-tooltip-and-tab-menu.gif)
 
 | Tab | Was du siehst |
 | --- | --- |

@@ -27,7 +27,8 @@ test("Tab löst SELECT, INSERT und EXEC mit USE am richtigen Katalog desselben P
                 if (uri === "Fehlt") return { rows: [] };
                 row = [canonical];
             } else if (q.includes("FROM sys.procedures")) {
-                row = [canonical, "@Wert" + canonical, "int", 4, 10, 0, 0, 0, ""];
+                const typed = q.includes(Buffer.from("SucheMitTyp", "utf16le").toString("hex"));
+                row = [canonical, "@Wert" + canonical, "int", 4, 10, 0, 0, 0, typed ? "[dbo].[ArtikelNr]" : ""];
             } else {
                 assert.match(q, /FROM sys.objects o JOIN sys.columns/);
                 row = [canonical, 17, "dbo", "Buch", "U", "Nur" + canonical, "int", 4, 10, 0, 0, 0, 1, 0, 0, 0, "int"];
@@ -50,8 +51,18 @@ test("Tab löst SELECT, INSERT und EXEC mit USE am richtigen Katalog desselben P
     assert.match(await edit("USE Start;\nSELECT * FROM dbo.Buch"), /NurStart/);
     assert.deepEqual(connects, ["Start", "archiv", "archiv"]);
     await assert.rejects(edit("USE Fehlt\nSELECT * FROM dbo.Buch"), /Datenbank konnte nicht bestätigt/);
+    const target = "[archiv].[dbo].[Buch]";
+    assert.match(await edit("USE Start\nSELECT * FROM " + target), /NurArchiv/);
+    assert.match(await edit("INSERT INTO " + target), /\[NurArchiv\]/);
+    assert.match(await edit("EXEC [archiv].[dbo].[Suche]"), /@WertArchiv/);
+    assert.match(await edit("EXEC [archiv].[dbo].[Suche]"), /EXEC \[archiv\]\.\[dbo\]\.\[Suche\]/);
+    assert.match(await edit("SELECT * FROM dbo.Buch s JOIN " + target + " a ON s.Id = a.Id"), /\[s\]\.\[NurStart\],\s*\[a\]\.\[NurArchiv\]/);
+    await assert.rejects(edit("SELECT * FROM Fehlt.dbo.Buch"), /Datenbank konnte nicht bestätigt/);
+    await assert.rejects(edit("EXEC archiv.dbo.SucheMitTyp"), /Parametertyp/);
+    assert.match(await edit("USE archiv\nEXEC archiv.dbo.SucheMitTyp"), /DECLARE @WertArchiv \[dbo\]\.\[ArtikelNr\]/);
     assert.deepEqual(disconnects, connects);
+    const previousConnections = connects.length;
     activeProfile = "Profil B";
     await assert.rejects(edit("USE archiv\nSELECT * FROM dbo.Buch"), /Verbindung des SQL-Editors/);
-    assert.equal(connects.length, 4);
+    assert.equal(connects.length, previousConnections);
 });

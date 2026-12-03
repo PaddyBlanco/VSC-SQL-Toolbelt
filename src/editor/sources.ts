@@ -1,7 +1,7 @@
 import { type Source } from "../mssql/columns";
 import { keyword, symbol, type Token } from "./tokens";
 
-export interface SqlSource extends Source { alias?: string }
+export interface SqlSource extends Source { database?: string; alias?: string }
 const stop = new Set("AS ON JOIN INNER LEFT RIGHT FULL CROSS OUTER WHERE GROUP HAVING ORDER UNION EXCEPT INTERSECT OFFSET FETCH OPTION WITH APPLY PIVOT UNPIVOT FOR SELECT INSERT DELETE UPDATE MERGE INTO".split(" "));
 function name(t?: Token) { return t?.kind === "name" || (t?.kind === "word" && !stop.has(keyword(t))); }
 
@@ -9,8 +9,10 @@ export function sourceAt(ts: Token[], index: number, aliases: boolean) {
     if (!name(ts[index])) return;
     let object = ts[index++].text;
     let schema: string | undefined;
-    if (symbol(ts[index], ".")) {
-        if (!name(ts[index + 1])) return;
+    let database: string | undefined;
+    while (symbol(ts[index], ".")) {
+        if (database !== undefined || !name(ts[index + 1])) return;
+        database = schema;
         schema = object;
         object = ts[index + 1].text;
         index += 2;
@@ -23,7 +25,7 @@ export function sourceAt(ts: Token[], index: number, aliases: boolean) {
         }
         if (name(ts[index])) alias = ts[index++].text;
     }
-    return { source: { name: object, schema, alias }, index };
+    return { source: { name: object, database, schema, alias }, index };
 }
 
 export function fromSources(ts: Token[]): SqlSource[] | undefined {

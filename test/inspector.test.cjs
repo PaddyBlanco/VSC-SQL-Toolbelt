@@ -42,10 +42,36 @@ test("Hover erkennt Objektpositionen, Klammern und Funktionen", () => {
     for (const sql of ["SELECT * FROM [dbo].[Buch]", "EXEC dbo.Buch", "SELECT dbo.Buch(1)", "SELECT * FROM Buch"]) {
         assert.equal(hoverTarget(sql, sql.indexOf("Buch"), "Demo").source.name, "Buch");
     }
-    for (const sql of ["SELECT x.Buch FROM dbo.Test x", "SELECT * FROM Archiv.dbo.Buch", "SELECT 'dbo.Buch(1)'",
+    const qualified = "USE Aktuell\nSELECT * FROM [Buch]]archiv].[Mein.Schema].[Buch]";
+    for (const part of ["[Buch]]archiv]", "[Mein.Schema]", "[Buch]"]) {
+        const target = hoverTarget(qualified, qualified.indexOf(part) + 1);
+        assert.equal(target.database, "Buch]archiv");
+        assert.equal(target.source.schema, "Mein.Schema");
+        assert.equal(target.source.name, "Buch");
+        assert.equal(qualified.slice(target.start, target.end), "[Buch]]archiv].[Mein.Schema].[Buch]");
+    }
+    for (const sql of ["SELECT x.Buch FROM dbo.Test x", "SELECT * FROM Server.Archiv.dbo.Buch", "SELECT 'dbo.Buch(1)'",
         "/* FROM dbo.Buch */", "SELECT * FROM #Buch", "WITH Buch AS (SELECT 1 AS n) SELECT * FROM Buch"]) {
         assert.equal(hoverTarget(sql, sql.lastIndexOf("Buch"), "Demo"), undefined);
     }
+});
+
+test("Hover trifft den Prozedurnamen im Skriptkopf nach SET, GO und Dokumentation", () => {
+    const name = "[demo].[LeseBestand]";
+    const preamble = "SET ANSI_NULLS ON\r\nGO\r\nSET QUOTED_IDENTIFIER ON\r\nGO\r\n/* EXEC " + name + " */\r\n";
+    for (const ddl of ["CREATE PROCEDURE", "alter proc", "CREATE OR ALTER PROCEDURE"]) {
+        const sql = preamble + ddl + " " + name + "\r\n  @Id int OUTPUT\r\nAS BEGIN SELECT 1 END";
+        for (const part of ["demo", "LeseBestand"]) {
+            const target = hoverTarget(sql, sql.lastIndexOf(part));
+            assert.equal(sql.slice(target.start, target.end), name);
+            assert.equal(target.source.schema, "demo");
+            assert.equal(target.source.name, "LeseBestand");
+        }
+        assert.equal(hoverTarget(sql, sql.indexOf("LeseBestand")), undefined);
+        assert.equal(hoverTarget(sql, sql.indexOf("@Id") + 1), undefined);
+    }
+    const bare = "CREATE PROC LeseBestand AS SELECT 1";
+    assert.equal(hoverTarget(bare, bare.indexOf("LeseBestand")).source.name, "LeseBestand");
 });
 
 test("geänderte Objekt-ID oder Datenbank verhindert das Laden des Tabs", async () => {

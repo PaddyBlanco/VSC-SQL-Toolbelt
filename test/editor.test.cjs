@@ -26,6 +26,7 @@ test("SELECT mit Alias und JOIN ersetzt nur d.*", () => {
 });
 
 for (const sql of ["SELECT COUNT(*) FROM dbo.Test", "SELECT '*' FROM dbo.Test", "SELECT 4 * 2 FROM dbo.Test",
+    "SELECT * FROM [Server].[Db].[dbo].[Test]", "SELECT * FROM [Db]..[Test]",
     "SELECT x.* FROM dbo.Test d", "SELECT * FROM (SELECT Id FROM dbo.Test) q", "SELECT 1 /* nested /* * */ still comment */"]) {
     test("keine Expansion: " + sql, () => assert.equal(candidate(sql, sql.indexOf("*") + 1), undefined));
 }

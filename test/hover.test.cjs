@@ -4,14 +4,14 @@ const Module = require("node:module");
 
 test("Hover öffnet nur das aufgelöste Objekt und lädt jeden Tab auf seinem ursprünglichen Profil", async () => {
     const db = { profile: "Demo A", name: "Katalog" };
-    const sql = "USE archiv\nSELECT * FROM dbo.Buch";
+    let sql = "USE AndererKatalog\nSELECT * FROM [archiv].[dbo].[Buch]";
     const document = { version: 1, lineCount: 1, getText: () => sql, offsetAt: x => x, positionAt: x => x,
         lineAt: () => ({ range: { end: sql.length } }) };
     const editor = { document };
     const event = () => ({ dispose() {} });
     const messages = [];
     const tabs = [];
-    let description = "Erste *Zeile*\n[Beispiel]", writes = 0, rejectWrite = false;
+    let objectType = "Table", description = "Erste *Zeile*\n[Beispiel]", writes = 0, rejectWrite = false;
     let hover, command, receive, disposed, sessionChanged;
     const panel = { webview: { onDidReceiveMessage: fn => { receive = fn; return event(); },
         postMessage: async m => { messages.push(m); return true; } },
@@ -24,7 +24,7 @@ test("Hover öffnet nur das aufgelöste Objekt und lädt jeden Tab auf seinem ur
             assert.equal(uri, "temp");
             let values;
             if (q.startsWith("SELECT DB_NAME() WHERE DB_ID()")) values = ["Archiv"];
-            else if (q.startsWith("SELECT DB_NAME(), o.object_id")) values = ["Archiv", "12", "dbo", "Buch", "Table", description];
+            else if (q.startsWith("SELECT DB_NAME(), o.object_id")) values = ["Archiv", "12", "dbo", "Buch", objectType, description];
             else if (q.startsWith("SELECT DB_NAME(), SCHEMA_NAME")) values = ["Archiv", "dbo", "Buch"];
             else if (q.startsWith("SET NOCOUNT ON;")) {
                 writes++;
@@ -60,7 +60,7 @@ test("Hover öffnet nur das aufgelöste Objekt und lädt jeden Tab auf seinem ur
     bind({ db, api });
     const get = async () => {
         const h = await hover(document, sql.indexOf("Buch"), { isCancellationRequested: false });
-        assert.equal(h.contents[0].value, "Table · dbo.Buch");
+        assert.equal(h.contents[0].value, objectType + " · dbo.Buch");
         if (description) {
             assert.equal(h.contents[1].plainText, description);
             assert.equal(h.contents[1].isTrusted, undefined);
@@ -131,4 +131,15 @@ test("Hover öffnet nur das aufgelöste Objekt und lädt jeden Tab auf seinem ur
     assert.ok(!disposed);
     sessionChanged({ provider: { id: api.authenticationProviderId } });
     assert.ok(disposed);
+
+    sql = "USE archiv\nGO\nCREATE PROCEDURE [dbo].[Buch] @Id int AS SELECT @Id";
+    document.version++;
+    bind({ db, api });
+    assert.equal(await hover(document, sql.indexOf("Buch"), { isCancellationRequested: false }), undefined);
+    objectType = "StoredProcedure";
+    await command(await get());
+    assert.equal(panels, 2);
+    await receive({ action: "load", tab: "properties", request: 1 });
+    assert.ok(messages.at(-1).rows);
+    assert.equal(messages.at(-1).error, undefined);
 });

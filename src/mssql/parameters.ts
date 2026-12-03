@@ -2,7 +2,7 @@ import { catalogRows } from "./catalog";
 import { objectNameValue, parameterizedType, type Source } from "./columns";
 import { ToolkitError, type Database, type SharedConnections } from "./connection";
 
-export interface Parameter { name: string; declarationType: string; output: boolean }
+export interface Parameter { name: string; declarationType: string; output: boolean; databaseScoped: boolean }
 
 const variableTypes = new Map([["text", "varchar(max)"], ["ntext", "nvarchar(max)"], ["image", "varbinary(max)"], ["timestamp", "binary(8)"]]);
 
@@ -24,6 +24,7 @@ ORDER BY p.parameter_id`);
         if (cursor === "1") throw new ToolkitError(`Cursor-Ausgabeparameter ${name} können nicht mit SELECT ausgegeben werden.`);
         if (!type || qualifiedType === "?" || !/^@[\p{L}\p{N}\p{M}_@$#]+$/u.test(name)) throw new ToolkitError("Parametermetadaten nicht auflösbar.");
         const scalarType = parameterizedType({ type, bytes: Number(bytes), precision: Number(precision), scale: Number(scale) });
-        return { name, declarationType: qualifiedType || scalarType || variableTypes.get(type) || type, output: output === "1" };
+        return { name, declarationType: qualifiedType || scalarType || variableTypes.get(type) || type,
+            output: output === "1", databaseScoped: !!qualifiedType };
     });
 }

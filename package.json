@@ -2,7 +2,7 @@
   "name": "sql-toolbelt",
   "displayName": "SQL Developer Toolkit",
   "description": "SELECT *, INSERT und EXEC per Tab ergänzen, CREATE und Indizes per Hover ansehen, Objektbeschreibungen bearbeiten und sieben Tabellenskripte per Rechtsklick erzeugen.",
-  "version": "0.1.5",
+  "version": "0.1.7",
   "private": true,
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/PaddyBlanco/VSC-SQL-Toolbelt.git" },

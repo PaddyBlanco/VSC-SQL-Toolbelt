@@ -120,6 +120,7 @@ export function registerInspector(context: vscode.ExtensionContext) {
                         object: await resolveObject(api, auth.accessToken, uri, objectDb, target.source), objectDb
                     }));
                     if (!current() || cancellation.isCancellationRequested) return;
+                    if (target.procedureHeader && object.type !== "StoredProcedure") return;
                     const key = crypto.randomUUID();
                     const expires = Date.now() + 60_000;
                     ticket = { key, open: async () => {
