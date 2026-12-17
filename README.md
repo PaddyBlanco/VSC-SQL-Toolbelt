@@ -4,6 +4,8 @@
 
 **Per Rechtsklick stehen sieben Skriptvarianten wie in SSMS bereit.** Erzeuge `DROP` und `CREATE` zusammen in einem Skript oder ein `UPDATE`, das jede Primärschlüsselspalte im `WHERE` berücksichtigt.
 
+**Neu in 0.1.8** · Der [Datenbankstatus](#datenbankstatus-und-query-store) zeigt langsame Abfragen, Planwechsel und Indexvorschläge. Vier Beispielansichten führen dich von der Warnung bis zur einzelnen Query. [Alle Änderungen](CHANGELOG.md)
+
 ## Installieren
 
 SQL-Toolbelt benötigt **VS Code Desktop ab 1.105** und die installierte Microsoft-Erweiterung **SQL Server (mssql)**. Sie stellt die Verbindung zu SQL Server bereit. [SQL Server (mssql) installieren](https://marketplace.visualstudio.com/items?itemName=ms-mssql.mssql)
@@ -70,6 +72,50 @@ Bei einer bereits angelegten Prozedur funktioniert das auch im Skriptkopf. Zeige
 Unter **Properties** schreibt **Speichern** die Beschreibung als `MS_Description` beim angezeigten Objekt in SQL Server. Dazu verwendet das Toolkit das ursprüngliche Verbindungsprofil, die Zieldatenbank und die Rechte deiner Anmeldung. **Abbrechen** verwirft den Entwurf. Ein leeres Feld speichern leert die Beschreibung.
 
 Das CREATE-Skript erscheint automatisch im neuen Editor, sobald MSSQL das ursprüngliche Profil und die Zieldatenbank meldet. Das gilt auch bei verzögertem Verbindungsaufbau. Ist die automatische Verbindung deaktiviert oder eine andere Verbindung aktiv, wähle im neuen SQL-Editor über MSSQL das ursprüngliche Profil und die Zieldatenbank.
+
+## Datenbankstatus und Query Store
+
+Klicke im **MSSQL-Objekt-Explorer** mit der rechten Maustaste auf eine Datenbank und wähle **Datenbankstatus**. Für die Datenbank des aktiven SQL-Editors öffnest du die Befehlspalette und wählst **SQL Developer Toolkit: Datenbankstatus öffnen**.
+
+Die folgenden Screenshots zeigen die fiktive Datenbank **Bibliothek** mit simulierten Messwerten. Im Beispiel dauert die Suche nach offenen Ausleihen plötzlich dreimal so lange. So gehst du der Ursache nach.
+
+### Übersicht
+
+Die Ampel zeigt eine Warnung. Klicke auf **Regressionen zu prüfen**, um die betroffene Abfrage zu finden. Ein Klick auf einen Balken unter **Top Queries** öffnet direkt das Query-Detail.
+
+![Übersicht der Bibliothek mit einer Regression, einem Indexvorschlag und einer auffälligen Abfrage.](assets/datenbankstatus.png)
+
+Die Statusprüfungen zeigen den aktuellen Zustand. Der gewählte Zeitraum gilt für die Auswertung im Query Store. Du kannst zwischen 30 Minuten und 30 Tagen, heute, gestern oder einem eigenen Zeitraum wählen. Auch bei deaktiviertem Query Store bleiben die übrigen Statusprüfungen verfügbar.
+
+**Wie entsteht die Ampel?** Kritisch sind unter anderem eine nicht erreichbare oder nicht online befindliche Datenbank, verdächtige Seiten, ein fehlendes oder überfälliges Vollbackup und ein voller Query Store. Ab 95 % Query-Store-Füllung erscheint eine Warnung. Bestandene Prüfungen stehen unter **Prüfungen ohne Befund**.
+
+Die Backup-Prüfung berücksichtigt ausschließlich Vollbackups einschließlich Copy-only aus `msdb.dbo.backupset`. Sie zeigt den Median der Abstände der letzten 30 Tage. Überschreitet das Alter des letzten Vollbackups das 90. Perzentil dieser Abstände, gilt es als überfällig. Bei weniger als drei Abständen erscheint ein Hinweis. **Log-Backups haben keinen Einfluss auf Findings oder Ampel.**
+
+### Top Queries
+
+Wähle Dauer, CPU, Logical Reads oder Ausführungen als Metrik. Die Tabelle zeigt bis zu 50 Abfragen. Im Beispiel hat **Query 42** mit 24 Sekunden die höchste Gesamtdauer. **Query 58** wurde mit 850 Aufrufen am häufigsten ausgeführt.
+
+![Top Queries mit zwei Balkendiagrammen, SQL-Vorschau und Kennzahlen für sechs Beispielabfragen.](assets/top-queries.png)
+
+Zeige auf einen Balken für die Kennzahlen oder auf den SQL-Text für die formatierte Vorschau. Die Farbpunkte markieren Tabellen, Funktionen und Prozeduren. Ein Klick auf eine Zeile öffnet die vollständige Abfrage.
+
+### Probleme
+
+Bei je 120 Ausführungen steigt die durchschnittliche Laufzeit von Query 42 von **50 auf 150 ms**. Daraus ergeben sich 12 Sekunden zusätzliche Laufzeit in der zweiten Hälfte des Zeitraums.
+
+![Probleme mit der Regression von Query 42, einem Indexvorschlag für Ausleihe und einem ungenutzten Index auf Buch.](assets/probleme.png)
+
+Unter **Fehlende Indizes → Skript** öffnest du das vorgeschlagene `CREATE INDEX` mit dem vorhandenen Indexbestand als Kommentar. Der Score hilft beim Sortieren der Vorschläge. Die tatsächliche Zeitersparnis musst du messen. Das Toolkit führt das Skript nicht aus.
+
+**Problem-Kontext kopieren** übernimmt die geladenen Berichte zu Regressionen, Indizes, Blocking und langen Transaktionen als Markdown in die Zwischenablage.
+
+### Query-Detail
+
+Im Verlauf von Query 42 siehst du, wann sich der Ausführungsplan geändert hat. Plan 51 ist blau, Plan 67 orange. Vergleiche beide über **Plan anzeigen**, bevor du die Ursache der längeren Laufzeit bewertest. **Force Plan** und **Unforce Plan** ändern den Planstatus erst nach Bestätigung und erfordern `ALTER` auf der Datenbank.
+
+![Query-Detail mit Kopiersymbol oben rechts, SQL-Text, Planwechsel um 12 Uhr und vorgeschlagenem Index.](assets/query-detail.png)
+
+Über das **Kopiersymbol oben rechts** neben der Query-ID kopierst du Datenbank, Zeitraum, SQL-Text, Plankennzahlen, Verlauf und Indexvorschläge als Markdown. Beide Kopierfunktionen verwenden nur bereits geladene Daten. Sie öffnen keine zusätzliche Verbindung, führen keine SQL-Abfrage aus und senden nichts an einen AI-Agenten. Prüfe SQL-Text, Objekt- und Sitzungsdaten vor dem Teilen.
 
 ## Aus dem Quellcode entwickeln
 

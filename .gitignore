@@ -3,6 +3,7 @@
 !/.gitignore
 !/LICENSE
 !/README.md
+!/CHANGELOG.md
 !/SECURITY.md
 !/package.json
 !/package-lock.json
@@ -17,10 +18,18 @@
 !/src/mssql/*.ts
 !/src/objektskripte/
 !/src/objektskripte/*.ts
+!/src/datenbankstatus/
+!/src/datenbankstatus/*.ts
+!/scripts/
+!/scripts/*.cjs
 !/test/
 !/test/*.test.cjs
 !/assets/
 !/assets/script-table-as.png
+!/assets/datenbankstatus.png
+!/assets/top-queries.png
+!/assets/probleme.png
+!/assets/query-detail.png
 !/assets/select-tab.gif
 !/assets/insert-tab.gif
 !/assets/exec-tab-output.gif

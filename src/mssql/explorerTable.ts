@@ -27,3 +27,15 @@ export function explorerTable(table?: ExplorerNode) {
     }
     throw new ToolkitError("Die Tabelle konnte keiner Datenbank und keinem gespeicherten MSSQL-Profil zugeordnet werden.");
 }
+
+export function explorerDatabase(database?: ExplorerNode & { label?: unknown }) {
+    const name = database?.metadata?.name || (typeof database?.label === "string" ? database.label : undefined);
+    if (database?.nodeType !== "Database" || !name) throw new ToolkitError("Im SQL-Server-Explorer eine Datenbank auswählen.");
+    const seen = new Set<ExplorerNode>();
+    for (let node: ExplorerNode | undefined = database; node && !seen.has(node); node = node.parentNode) {
+        seen.add(node);
+        const profile = node.connectionProfile?.id;
+        if (profile) return { profile, name };
+    }
+    throw new ToolkitError("Die Datenbank konnte keinem gespeicherten MSSQL-Profil zugeordnet werden.");
+}

@@ -1,14 +1,14 @@
 {
   "name": "sql-toolbelt",
   "displayName": "SQL Developer Toolkit",
-  "description": "SELECT *, INSERT und EXEC per Tab ergänzen, CREATE und Indizes per Hover ansehen, Objektbeschreibungen bearbeiten und sieben Tabellenskripte per Rechtsklick erzeugen.",
-  "version": "0.1.7",
+  "description": "SQL Server in VS Code: Datenbankstatus prüfen, langsame Abfragen im Query Store analysieren, SQL per Tab ergänzen, Objekte per Hover erkunden und Tabellenskripte erzeugen.",
+  "version": "0.1.8",
   "private": true,
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/PaddyBlanco/VSC-SQL-Toolbelt.git" },
   "homepage": "https://github.com/PaddyBlanco/VSC-SQL-Toolbelt/wiki",
   "bugs": { "url": "https://github.com/PaddyBlanco/VSC-SQL-Toolbelt/issues" },
-  "files": ["out/**/*.js", "README.md", "LICENSE"],
+  "files": ["out/**/*.js", "out/media/**", "README.md", "CHANGELOG.md", "LICENSE"],
   "publisher": "sql-toolbelt",
   "engines": { "vscode": "^1.105.0" },
   "extensionKind": ["workspace"],
@@ -61,7 +61,9 @@
       {"command": "sqlToolbelt.table.execute", "title": "EXECUTE To", "enablement": "false"},
       { "command": "sqlToolbelt.update", "title": "UPDATE mit Primärschlüssel", "category": "SQL Developer Toolkit" },
       { "command": "sqlToolbelt.expand", "title": "SQL am Cursor ergänzen", "category": "SQL Developer Toolkit" },
-      { "command": "sqlToolbelt.tab", "title": "Aufgelöste SQL-Vorlage einsetzen", "category": "SQL Developer Toolkit" }
+      { "command": "sqlToolbelt.tab", "title": "Aufgelöste SQL-Vorlage einsetzen", "category": "SQL Developer Toolkit" },
+      { "command": "sqlToolbelt.dbStatus", "title": "Datenbankstatus öffnen", "category": "SQL Developer Toolkit" },
+      { "command": "sqlToolbelt.dbStatus.explorer", "title": "Datenbankstatus", "category": "SQL Developer Toolkit" }
     ],
     "submenus": [
       { "id": "sqlToolbelt.table", "label": "Script Table as" },
@@ -136,7 +138,8 @@
         { "submenu": "sqlToolbelt.table", "when": "view == objectExplorer && viewItem =~ /\\btype=Table\\b/", "group": "3_MSSQL_script@6" },
         { "command": "sqlToolbelt.script", "when": "view == sqlToolbelt.objects && (viewItem == sqlToolbelt.object || viewItem == sqlToolbelt.table)" },
         { "command": "sqlToolbelt.insert", "when": "view == sqlToolbelt.objects && viewItem == sqlToolbelt.table" },
-        { "command": "sqlToolbelt.update", "when": "view == sqlToolbelt.objects && viewItem == sqlToolbelt.table" }
+        { "command": "sqlToolbelt.update", "when": "view == sqlToolbelt.objects && viewItem == sqlToolbelt.table" },
+        { "command": "sqlToolbelt.dbStatus.explorer", "when": "view == objectExplorer && viewItem =~ /\\btype=Database\\b/", "group": "z_sqlToolbelt@1" }
       ],
       "commandPalette": [
         {"command": "sqlToolbelt.table.create.editor", "when": "false"},
@@ -173,17 +176,20 @@
         { "command": "sqlToolbelt.script", "when": "false" },
         { "command": "sqlToolbelt.tab", "when": "false" },
         { "command": "sqlToolbelt.insert", "when": "false" },
-        { "command": "sqlToolbelt.update", "when": "false" }
+        { "command": "sqlToolbelt.update", "when": "false" },
+        { "command": "sqlToolbelt.dbStatus.explorer", "when": "false" }
       ]
     }
   },
   "scripts": {
-    "build": "tsc -p .",
+    "build": "tsc -p . && node scripts/copy-media.cjs",
     "test": "npm run build && node --test test/*.test.cjs",
     "vscode:prepublish": "npm run build"
   },
   "devDependencies": {
     "@types/vscode": "1.105.0",
+    "chart.js": "4.6.3",
+    "sql-formatter": "15.10.1",
     "typescript": "5.9.3"
   }
 }

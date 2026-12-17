@@ -7,12 +7,14 @@ import { registerInspector } from "./editor/inspector";
 import { registerEditor } from "./editor/actions";
 import { registerTableMenu } from "./objektskripte/tableMenu";
 import { deliver } from "./objektskripte/destination";
+import { registerDatenbankstatus } from "./datenbankstatus/panel";
 
 export function activate(context: vscode.ExtensionContext) {
     const bindEditor = registerEditor(context);
     const bindInspector = registerInspector(context);
     const isCurrent = registerObjectView(context, binding => { bindEditor(binding); bindInspector(binding); });
     registerTableMenu(context);
+    registerDatenbankstatus(context);
     async function output(operation: "script" | "insert" | "update", entry?: Entry) {
         if (!entry || entry.kind !== "object") return;
         const current = () => isCurrent(entry);
